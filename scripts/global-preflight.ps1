@@ -41,7 +41,7 @@ function Get-PreflightSourceRecords {
         }
         $skill = $available[$name]
         try {
-            $map = Get-FileHashes $skill.Directory
+            $map = Get-SkillPackageHashes $skill
             $metadata = Get-PreflightSkillMetadata (Join-Path $skill.Directory 'SKILL.md')
             $records.Add([pscustomobject]@{
                 Name = $name; Present = $true; Directory = $skill.Directory
@@ -252,7 +252,7 @@ function Get-PreflightTargetRecords {
             TargetSHA = $source.TargetSkillSha
             TargetVersion = $source.TargetVersion
             CurrentFingerprintScope = if ($null -ne $classification.Entry) { 'manifest-listed' } elseif ($null -ne $classification.Candidate) { 'skill-md-only' } else { $null }
-            TargetFingerprintScope = if ($source.Present) { 'source-tree' } else { $null }
+            TargetFingerprintScope = if ($source.Present) { 'install-package' } else { $null }
             Status = $classification.Status
             RequiredAction = Get-PreflightAction $classification.Status
             Reason = $classification.Reason
@@ -386,6 +386,7 @@ function New-PreflightNotRunReport {
             SafeToInstallWithoutOwnershipConflict = 0; SafeToUpdateManagedSkills = 0
             RequiringMigrationAuthorization = 0; StatusCounts = @{}
             Ready = $false; Blocked = $true; Blockers = @($Reason)
+            ReadyForInstall = $false; UpdatesBeforeInstall = @()
             FilesChanged = $false; InstallOrSyncInvoked = $false; BackupCreated = $false
         }
     }
@@ -450,7 +451,8 @@ foreach ($target in $targets) {
     $statusCounts[$target.Status]++
 }
 $safeInstall = if ($blockers.Count -eq 0) { @($targets | Where-Object { $_.Status -eq 'NOT_INSTALLED' }).Count } else { 0 }
-$safeUpdate = @($targets | Where-Object { $_.Status -eq 'UPDATE_AVAILABLE' }).Count
+$updates = @($targets | Where-Object { $_.Status -eq 'UPDATE_AVAILABLE' } | ForEach-Object { $_.Skill })
+$safeUpdate = $updates.Count
 $requiresAuth = @($targets | Where-Object { $_.Status -in @('LEGACY_CEOS_MANAGED','USER_MODIFIED','UNMANAGED_COLLISION','OWNERSHIP_UNVERIFIED') }).Count
 $ready = ($blockers.Count -eq 0 -and @($targets | Where-Object { $_.Status -notin @('NOT_INSTALLED','CURRENT','UPDATE_AVAILABLE') }).Count -eq 0)
 $sourceCommit = Get-PreflightSourceCommitSha $repo
@@ -491,6 +493,8 @@ $report = [pscustomobject]@{
         RequiringMigrationAuthorization = $requiresAuth
         StatusCounts = $statusCounts
         Ready = $ready
+        ReadyForInstall = ($ready -and $updates.Count -eq 0)
+        UpdatesBeforeInstall = $updates
         Blocked = ($blockers.Count -gt 0)
         Blockers = @($blockers | Select-Object -Unique)
         FilesChanged = $false
@@ -516,6 +520,10 @@ foreach ($target in @($targets | Sort-Object Skill)) {
 Write-Output ''
 Write-Output "Safe to install: $safeInstall; safe managed updates: $safeUpdate; migration authorization required: $requiresAuth"
 Write-Output "READY: $ready; BLOCKED: $($blockers.Count -gt 0)"
+Write-Output "READY FOR INSTALL: $($report.Summary.ReadyForInstall)"
+if ($ready -and $updates.Count) {
+    Write-Output "Before installing this selection, review sync.ps1 -DryRun for: $($updates -join ', ')"
+}
 if ($blockers.Count -gt 0) {
     Write-Output 'Blockers:'
     foreach ($blocker in @($blockers | Select-Object -Unique)) { Write-Output "- $blocker" }

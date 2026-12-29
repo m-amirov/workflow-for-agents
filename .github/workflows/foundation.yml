@@ -11,8 +11,18 @@ permissions:
 
 jobs:
   validate:
-    name: Validate Skills / Python
-    runs-on: ubuntu-latest
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: Validate Skills / Python
+          - os: windows-latest
+            name: Validate Skills / Python (Windows)
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,6 +51,7 @@ jobs:
         shell: powershell
         run: |
           ./scripts/tests/Smoke.ps1
+          ./scripts/tests/TransactionSmoke.ps1
           ./scripts/tests/GlobalPreflightSmoke.ps1
           ./scripts/tests/InstallTransactionSmoke.ps1
 

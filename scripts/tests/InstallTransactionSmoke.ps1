@@ -124,10 +124,26 @@ try {
     & $install -Scope user -HomePath $fixtureHome -RepositoryRoot $source -All | Out-Null
     Assert ((Get-Baseline).manifest -eq $after.manifest) 'repeat installation changed manifest'
 
-    # Real source tree in temporary HOME: installed 2, then 27 missing.
+    # Upgrade a legacy flat copy to the portable package before adding missing Skills.
     $fullHome = Join-Path $tmp 'full-home'
     New-Item -ItemType Directory -Path $fullHome -Force | Out-Null
-    & $install -Scope user -HomePath $fullHome -RepositoryRoot $repo -Skills git-workflow,root-cause-debugging | Out-Null
+    & $install -Scope user -HomePath $fullHome -RepositoryRoot $source -Skills git-workflow,root-cause-debugging | Out-Null
+    $fullRoot = Join-Path $fullHome '.agents\skills'
+    $flatHash = Get-SkillVersion (Get-FileHashes $fullRoot)
+    $plan = & $preflight -All -HomePath $fullHome -RepositoryRoot $repo -OutputFormat Json | ConvertFrom-Json
+    Assert ($plan.Summary.Ready -and -not $plan.Summary.ReadyForInstall) 'updates must be distinct from ownership conflicts'
+    Assert ($plan.Summary.UpdatesBeforeInstall -contains 'git-workflow') 'missing update plan'
+    $blocked = $false
+    try { & $install -Scope user -HomePath $fullHome -RepositoryRoot $repo -All -DryRun | Out-Null }
+    catch { $blocked = $_.Exception.Message -match 'UPDATE_AVAILABLE.*git-workflow.*sync\.ps1.*-DryRun' }
+    Assert $blocked 'stale source incorrectly attributed to user edits'
+    & $sync -Scope user -HomePath $fullHome -RepositoryRoot $repo -Skills $plan.Summary.UpdatesBeforeInstall -DryRun | Out-Null
+    Assert ((Get-SkillVersion (Get-FileHashes $fullRoot)) -eq $flatHash) 'dry-run modified a legacy install'
+    & $sync -Scope user -HomePath $fullHome -RepositoryRoot $repo -Skills $plan.Summary.UpdatesBeforeInstall | Out-Null
+    Assert (Test-Path -LiteralPath (Join-Path $fullRoot 'git-workflow\references\wfa\playbooks\branch-finalization.md')) 'sync omitted package resource'
+    $ready = & $preflight -All -HomePath $fullHome -RepositoryRoot $repo -OutputFormat Json | ConvertFrom-Json
+    Assert ($ready.Summary.ReadyForInstall -and $ready.Summary.UpdatesBeforeInstall.Count -eq 0) 'sync did not unblock install'
+    & $install -Scope user -HomePath $fullHome -RepositoryRoot $repo -All -DryRun | Out-Null
     $fullBackup = Join-Path $tmp 'full-backup'
     & $install -Scope user -HomePath $fullHome -RepositoryRoot $repo -All -BackupPath $fullBackup | Out-Null
     $fullReport = ((& $preflight -All -HomePath $fullHome -RepositoryRoot $repo -OutputFormat Json | Out-String).Trim() | ConvertFrom-Json)

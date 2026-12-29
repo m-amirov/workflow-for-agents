@@ -29,12 +29,12 @@
 .\scripts\install.ps1 -Scope user -Skills git-workflow,root-cause-debugging -DryRun
 ```
 
-Затем установить выбранные Skills:
+Для новой установки выберите существующий внешний каталог резервных копий. Если результат содержит `UPDATE_AVAILABLE`, сначала выполните [обновление установленных навыков](scripts/README.md#upgrade).
 
 ```powershell
-.\scripts\install.ps1 -Scope user -Skills git-workflow,root-cause-debugging
-.\scripts\sync.ps1 -Scope user -DryRun
-.\scripts\sync.ps1 -Scope user
+# После проверки плана. Родительская папка должна существовать вне HOME.
+$backup = Join-Path 'D:\WFA-backups' ([guid]::NewGuid().ToString('N'))
+.\scripts\install.ps1 -Scope user -Skills git-workflow,root-cause-debugging -BackupPath $backup
 ```
 
 Для одного проекта используйте `-Scope project -ProjectPath 'C:\path\to\project'`. Установщик не перезаписывает существующие неменеджируемые каталоги, а синхронизатор останавливается при локальных изменениях и конфликтующих файлах. Полные инструкции и ограничения: [scripts/README.md](scripts/README.md).

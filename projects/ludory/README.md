@@ -8,5 +8,4 @@
 
 **План миграции:** после изучения актуального кода/PR отобрать подтверждённые регрессионные случаи, release gates и способы проверки игровых ассетов. Не переносить неподтверждённые исторические статусы.
 
-**Профиль:** [profile.json](profile.json), проверен на `933c73b195eaf3bfffd12a31ab1cbadb27989eea`. Локальные `ludory-*` Skills, frozen games, права ассетов и platform acceptance не заменяются central Skills. См. [inventory](../../knowledge/research/project-inventory.md).
-
+[Профиль](profile.json) сверили с [инструкциями проекта](https://github.com/m-amirov/ludory/blob/f95b7c765ed741f283289f4977f0eb93a55ebcd0/AGENTS.md), 13 локальными навыками и [проверками браузерного рантайма](https://github.com/m-amirov/ludory/blob/f95b7c765ed741f283289f4977f0eb93a55ebcd0/.github/workflows/runtime-browser.yml). Для изменений Core и Studio проект требует npm test, npm run check и node examples/core-session.mjs. Ограничения на изменение замороженных игр, права на материалы и приёмку платформ сохраняются. См. [историческую инвентаризацию](../../knowledge/research/project-inventory.md).

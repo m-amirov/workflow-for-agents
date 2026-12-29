@@ -125,7 +125,8 @@ object per G0–G7 with `status`, `sourceSha`, `blockers`, and real
 The record is tracked/updated according to the game project's policy and
 may be outside the release archive. Never embed secret keys or user data.
 
-Read-only contract checker:
+Run the [read-only contract checker](../scripts/game_production.py) from a WFA
+checkout or use the linked copy inside the installed Skill.
 
 ~~~powershell
 python path/to/wfa/scripts/game_production.py --project C:\work\new-game --json

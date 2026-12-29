@@ -1,0 +1,10 @@
+# The import manifest records byte-exact upstream snapshots on every OS.
+docs/migrations/gamedev-library-import-manifest.json text eol=lf
+docs/gamedev-upstream/** text=auto eol=lf
+docs/gamedev-upstream/**/*.png binary -eol
+tools/gamedev-upstream/** text=auto eol=lf
+evals/upstream-gamedev/** text=auto eol=lf
+third_party/awesome-gamedev-agent-skills/** text=auto eol=lf
+skills/gamedev/** text=auto eol=lf
+skills/core/task-planning/references/gamedev-router/** text=auto eol=lf
+skills/domain/production-art/references/gamedev-create-game-assets/** text=auto eol=lf

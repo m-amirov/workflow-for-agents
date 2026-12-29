@@ -1,6 +1,9 @@
 """Pinned, offline integrity and deduplication contracts for imported gamedev Skills."""
 import hashlib
 import json
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -40,6 +43,23 @@ class ImportedGamedevIntegrity(unittest.TestCase):
             self.assertRegex(item["source_sha256"], r"^[0-9a-f]{64}$")
             targets.append(item["target"])
         self.assertEqual(len(targets), len(set(targets)), "two source files mapped to one destination")
+
+    def test_autocrlf_checkout_keeps_pinned_bytes(self):
+        # Exercise real checkout conversion even when this test runs on Linux.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copyfile(ROOT / ".gitattributes", root / ".gitattributes")
+            paths = [item["target"] for item in self.imports]
+            paths.append(MANIFEST_PATH.relative_to(ROOT).as_posix())
+            git = ["git", "-C", tmp, "-c", "core.autocrlf=true"]
+            subprocess.run(git + ["init", "--quiet"], check=True)
+            for path in paths:
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / path, root / path)
+            subprocess.run(git + ["add", "."], check=True, capture_output=True)
+            subprocess.run(git + ["checkout-index", "--all", "--prefix=copy/"], check=True)
+            for path in paths:
+                self.assertEqual((root / "copy" / path).read_bytes(), (ROOT / path).read_bytes(), path)
 
     def test_unique_skill_names_and_one_art_owner(self):
         names = [path.parent.name for path in (ROOT / "skills").rglob("SKILL.md")]

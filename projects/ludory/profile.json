@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "ludory",
   "canonical_repository": "https://github.com/m-amirov/ludory",
-  "source_sha": "933c73b195eaf3bfffd12a31ab1cbadb27989eea",
+  "source_sha": "f95b7c765ed741f283289f4977f0eb93a55ebcd0",
   "recommended_skills": [
     "codebase-exploration",
     "regression-testing",
@@ -56,6 +56,7 @@
     "npm-test",
     "npm-check",
     "core-session",
+    "runtime-browser-when-applicable",
     "rights-review",
     "platform-review"
   ],

@@ -66,10 +66,11 @@ $legacy = Get-LegacyCeosOwnership $HomePath
 Assert-NoLegacyCeosCollision $legacy $selected
 $manifest = Read-Manifest $manifestPath
 $planned = @()
+$updates = @()
 
 foreach ($name in $selected) {
     $skill = $available[$name]
-    $sourceMap = Get-FileHashes $skill.Directory
+    $sourceMap = Get-SkillPackageHashes $skill
     $target = Join-Path $destination $name
     $managed = @($manifest.installed | Where-Object { $_.name -eq $name })
     if ($managed.Count -gt 1) { throw "Duplicate installed skill: $name" }
@@ -82,7 +83,10 @@ foreach ($name in $selected) {
         $oldMap = Get-ManifestEntryMap $managed[0]
         $actualMap = Get-FileHashes $target
         Assert-SameManagedFiles $oldMap $actualMap $name -RejectExtra
-        Assert-SameManagedFiles $sourceMap $oldMap $name -RejectExtra
+        if ((Get-SkillVersion $sourceMap) -ne $managed[0].sourceVersion) {
+            $updates += $name
+            continue
+        }
         Write-Output "SKIP $name (already installed)"
         continue
     }
@@ -90,6 +94,10 @@ foreach ($name in $selected) {
     $planned += [pscustomobject]@{ Skill = $skill; Target = $target; Hashes = $sourceMap }
 }
 
+if ($updates.Count) {
+    $selection = if ($Profile) { "-Profile $Profile" } else { "-Skills " + ($updates -join ',') }
+    throw "UPDATE_AVAILABLE: $($updates -join ', '). Run sync.ps1 $selection -DryRun with the same scope and paths, review and sync before installing. No files changed."
+}
 if ($planned.Count -eq 0) { Write-Output "No changes"; return }
 foreach ($plan in $planned) { Write-Output "INSTALL $($plan.Skill.Name) version $(Get-SkillVersion $plan.Hashes) -> $($plan.Target)" }
 if ($DryRun) { Write-Output "DRY RUN: no filesystem changes"; return }

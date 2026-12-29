@@ -1,9 +1,9 @@
 # Ludory compatibility — scope-bound dispatch and safety gate
 
 Source-bound inputs:
-- [Ludory AGENTS.md](https://github.com/m-amirov/ludory/blob/933c73b195eaf3bfffd12a31ab1cbadb27989eea/AGENTS.md) (pinned source SHA; re-read current source when HEAD changes).
+- [Ludory AGENTS.md](https://github.com/m-amirov/ludory/blob/f95b7c765ed741f283289f4977f0eb93a55ebcd0/AGENTS.md). Re-read current source when HEAD changes.
 - [WFA Ludory project profile](../../../../projects/ludory/profile.json).
-- [Native Ludory local Skills](https://github.com/m-amirov/ludory/tree/933c73b195eaf3bfffd12a31ab1cbadb27989eea/.agents/skills).
+- [Native Ludory local Skills](https://github.com/m-amirov/ludory/tree/f95b7c765ed741f283289f4977f0eb93a55ebcd0/.agents/skills).
 - [Import inventory](../../../../docs/migrations/gamedev-library-import-manifest.json).
 
 **Binding first:** do not treat a mention of Ludory, a `phaser` dependency,

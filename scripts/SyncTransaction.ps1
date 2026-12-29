@@ -45,6 +45,32 @@ function Read-SyncJournal {
     return $j
 }
 
+function Get-SyncRecoveryState {
+    param([string]$Target,[string]$Backup,[object]$Entry)
+    foreach ($path in @($Target,$Backup)) {
+        if (Test-Path -LiteralPath $path) {
+            if (-not (Test-Path -LiteralPath $path -PathType Container)) {
+                throw "Expected a directory at $path; recovery blocked"
+            }
+            Assert-NotLinked $path
+        }
+    }
+    $hasBackup = Test-Path -LiteralPath $Backup -PathType Container
+    $hasTarget = Test-Path -LiteralPath $Target -PathType Container
+    if ($hasBackup -and (Get-SyncFingerprint $Backup) -ne [string]$Entry.oldHash) {
+        throw "Backup changed: $($Entry.name); recovery blocked"
+    }
+    if ($hasTarget) {
+        $hash = Get-SyncFingerprint $Target
+        if ($hash -ne [string]$Entry.oldHash -and
+            (-not $hasBackup -or $hash -ne [string]$Entry.newHash)) {
+            throw "Selected Skill changed or lost its backup: $($Entry.name); recovery blocked"
+        }
+    }
+    elseif (-not $hasBackup) { throw "Selected Skill and backup both missing: $($Entry.name); recovery blocked" }
+    return [pscustomobject]@{ HasBackup = $hasBackup; HasTarget = $hasTarget }
+}
+
 function Restore-SyncTransaction {
     param([string]$Destination,[string]$ManifestPath)
     $transaction = Get-SyncTransactionPath $Destination
@@ -53,7 +79,7 @@ function Restore-SyncTransaction {
     if ((Get-SyncFileFingerprint $oldManifest) -ne [string]$j.oldManifestHash) {
         throw 'Original manifest backup has changed; manual recovery required'
     }
-    $currentManifest = if (Test-Path -LiteralPath $ManifestPath -PathType Leaf) {
+    $currentManifest = if (Test-Path -LiteralPath $ManifestPath) {
         Get-SyncFileFingerprint $ManifestPath
     } else { '' }
     if ($currentManifest -and $currentManifest -ne [string]$j.oldManifestHash -and
@@ -65,29 +91,20 @@ function Restore-SyncTransaction {
     foreach ($e in @($j.entries)) {
         $target = Join-Path $Destination ([string]$e.name)
         $backup = Join-Path (Join-Path $transaction 'backup') ([string]$e.name)
-        $hasBackup = Test-Path -LiteralPath $backup -PathType Container
-        $hasTarget = Test-Path -LiteralPath $target -PathType Container
-        if ($hasBackup -and (Get-SyncFingerprint $backup) -ne [string]$e.oldHash) {
-            throw "Backup changed: $($e.name); recovery blocked"
-        }
-        if ($hasTarget) {
-            $hash = Get-SyncFingerprint $target
-            if ($hasBackup -and $hash -ne [string]$e.oldHash -and $hash -ne [string]$e.newHash) {
-                throw "Selected Skill changed after interruption: $($e.name); recovery blocked"
-            }
-            if (-not $hasBackup -and $hash -ne [string]$e.oldHash) {
-                throw "Selected Skill lost its backup: $($e.name); recovery blocked"
-            }
-        }
-        elseif (-not $hasBackup) { throw "Selected Skill and backup both missing: $($e.name)" }
+        $null = Get-SyncRecoveryState $target $backup $e
     }
 
     foreach ($e in @($j.entries)) {
         $target = Join-Path $Destination ([string]$e.name)
         $backup = Join-Path (Join-Path $transaction 'backup') ([string]$e.name)
-        if (Test-Path -LiteralPath $backup -PathType Container) {
-            if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
-            Move-Item -LiteralPath $backup -Destination $target
+        $state = Get-SyncRecoveryState $target $backup $e
+        if ($state.HasBackup) {
+            # Keep the checked directory until rollback verification. A new
+            # occupant must cause the rename to fail, never be overwritten.
+            if ($state.HasTarget) {
+                [IO.Directory]::Move($target, (Join-Path $transaction ("replaced-" + $e.name)))
+            }
+            [IO.Directory]::Move($backup, $target)
         }
     }
     if ((-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) -or
@@ -138,12 +155,7 @@ function Invoke-TransactionalSync {
                 $stagedFile = Join-Path $stage $relative
                 if ($a.Operation -eq 'REMOVE') { Remove-Item -LiteralPath $stagedFile -Force }
                 else {
-                    $sourceFile = Join-Path $plan.Skill.Directory $relative
-                    $parent = Split-Path -Parent $stagedFile
-                    if (-not (Test-Path -LiteralPath $parent)) {
-                        New-Item -ItemType Directory -Path $parent -Force | Out-Null
-                    }
-                    Copy-Item -LiteralPath $sourceFile -Destination $stagedFile -Force
+                    Write-SkillPackageFile $plan.Skill $a.Path $stagedFile
                 }
             }
             $newStageMap = Get-FileHashes $stage

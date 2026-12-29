@@ -60,6 +60,8 @@ characters, levels, scenes and endings.
 Use [manifest contract](references/coverage-contract.md) and optional
 [read-only structural checker](../../../scripts/game_content_qa.py) for
 file/reference hygiene when the game has no stronger native checker.
+Run the example from the WFA checkout. For a standalone installation, use
+the linked checker under the installed Skill directory instead.
 
 ~~~powershell
 python scripts/game_content_qa.py --project C:\work\new-game --manifest artifacts/content-coverage.json --json

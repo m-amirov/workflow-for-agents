@@ -23,12 +23,15 @@ EXPECTED = 79
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 CATALOG_START = "<!-- gamedev-managed:start -->"
 CATALOG_END = "<!-- gamedev-managed:end -->"
-ROUTER_SUFFIX = "For game-engine-specific work, identify the engine from actual project code and consult [game-development routing](references/gamedev-router/UPSTREAM.md). Pick the smallest applicable set of specialized Skills. Ludory is a custom narrative runtime, not automatically a Phaser project. Project-owned rules and release gates take precedence."
-ART_SUFFIX = "For game-art families, sprite sheets, alpha/crop validation and asset QA, use the complementary [game-asset production reference](references/gamedev-create-game-assets/UPSTREAM.md) and its preserved scripts/templates. Keep source provenance, independent artistic review, asset-rights and runtime pixel gates separate; the reference does not authorize generation or publication."
 
 
 def fingerprint(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def source_order(path: Path) -> tuple[str, ...]:
+    # Match the original POSIX component order, even on case-folding Windows.
+    return path.parts
 
 
 def resolved_target(root: Path, source_rel: Path) -> Path | None:
@@ -146,16 +149,21 @@ def ensure_exact(path: Path, content: bytes, *, apply: bool) -> None:
     elif apply:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
+    else:
+        raise ValueError(f"Missing imported file: {path}")
 
 
-def patch_once(root: Path, relative: str, footer: str, *, apply: bool) -> None:
-    path = root / relative
-    original = path.read_text(encoding="utf-8")
-    if footer in original:
-        return
-    if not apply:
-        raise ValueError(f"Required WFA enhancement missing in check mode: {path}")
-    path.write_text(original.rstrip() + "\n\n## Game development library integration\n\n" + footer + "\n", encoding="utf-8")
+def verify_local_integrations(root: Path) -> None:
+    """Local routing and art policy belong to WFA, never to the upstream import."""
+    for relative, link in (
+        ("skills/core/task-planning/SKILL.md", "references/gamedev-router/WFA-ROUTING.md"),
+        ("skills/domain/production-art/SKILL.md", "references/gamedev-create-game-assets/UPSTREAM.md"),
+    ):
+        text = (root / relative).read_text(encoding="utf-8")
+        sections = re.split(r"^## Game development library integration[ \t]*$", text, flags=re.MULTILINE)
+        if (len(sections) != 2 or sections[1].count(f"]({link})") != 1
+                or "](references/gamedev-router/UPSTREAM.md)" in text):
+            raise ValueError(f"Review local integration in {relative}: expected one section linking {link}")
 
 
 def catalogue_section(names: dict[str, Path]) -> str:
@@ -268,9 +276,10 @@ def perform(root: Path, source: Path, *, apply: bool) -> dict:
         raise ValueError(f"Unapproved duplicate WFA Skills: {collisions}")
     if not (root / "scripts/validate.py").is_file():
         raise ValueError("Not a WFA root")
+    verify_local_integrations(root)
     files: list[dict] = []
     ignored: list[str] = []
-    for input_file in sorted(source.rglob("*")):
+    for input_file in sorted(source.rglob("*"), key=source_order):
         if input_file.is_symlink():
             raise ValueError(f"Upstream symlink rejected: {input_file}")
         if not input_file.is_file() or ".git" in input_file.parts:
@@ -287,8 +296,6 @@ def perform(root: Path, source: Path, *, apply: bool) -> dict:
         ensure_exact(target, content, apply=apply)
         files.append({"source": rel.as_posix(), "target": target.relative_to(root).as_posix(),
                       "source_sha256": fingerprint(original), "target_sha256": fingerprint(content)})
-    patch_once(root, "skills/core/task-planning/SKILL.md", ROUTER_SUFFIX, apply=apply)
-    patch_once(root, "skills/domain/production-art/SKILL.md", ART_SUFFIX, apply=apply)
     update_catalog(root, catalogue_section(names), apply=apply)
     update_foundation(root, names, source, apply=apply)
     manifest = {

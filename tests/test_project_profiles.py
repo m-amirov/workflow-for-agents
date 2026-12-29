@@ -37,6 +37,20 @@ class ProjectProfileTests(unittest.TestCase):
         self.assertEqual([], errors)
         self.assertEqual(4, count)
 
+    def test_rollout_pins_match_indexes_and_preserve_historical_evidence(self):
+        for path in (self.root / "projects").glob("*/profile.json"):
+            profile = json.loads(path.read_text(encoding="utf-8"))
+            self.assertIn(profile["source_sha"], path.with_name("README.md").read_text(encoding="utf-8"))
+        twork = self.load("twork")
+        self.assertEqual("196f99b4583555ee1b0b170115d6c613e77ce705", twork["source_evidence_sha"])
+        self.assertNotEqual(twork["source_evidence_sha"], twork["source_sha"])
+        self.assertIn("ready-pr-full", twork["release_gates"])
+        self.assertIn("main-push-auto", twork["release_gates"])
+        self.assertEqual("pr-only", twork["git_workflow"])
+        self.assertEqual({"twork-log-audit", "twork-playwright-regression", "twork-safe-release"},
+                         set(twork["protected_local_skills"]))
+        self.assertIn("no-real-tasks", twork["stop_lines"])
+
     def test_unknown_or_planned_skill_is_rejected(self) -> None:
         profile = self.load("dachametr")
         profile["recommended_skills"].append("does-not-exist")

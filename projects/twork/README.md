@@ -8,5 +8,6 @@
 
 **План миграции:** исследовать реальные алгоритмы и логи, извлечь проверенные шаблоны с обезличенными примерами; не переносить секреты/токены и не записывать исторические PASS без проверки.
 
-**Профиль:** [profile.json](profile.json), инструкции проверены на current `00a54d4d1d532332aef085ef7868cc66d5695e87`. Source-bound evidence Stage 2 остаётся на `196f99b4583555ee1b0b170115d6c613e77ce705` и не является evidence текущего `main`: checker возвращает `STALE_EVIDENCE`. Локальные `twork-*` Skills, PR-only, exact-head gate и запрет реальных задач/Complete/production sessions сохраняются. См. [inventory](../../knowledge/research/project-inventory.md) и [evidence report](../../knowledge/research/stage-2-evidence.md).
+[Профиль](profile.json) сверили с [инструкциями проекта](https://github.com/m-amirov/task-playwright-desktop/blob/7601bea8067a7f96acddbbf1bb884f2b81bda5b1/AGENTS.md), тремя локальными навыками и [Linux source gate](https://github.com/m-amirov/task-playwright-desktop/blob/7601bea8067a7f96acddbbf1bb884f2b81bda5b1/.github/workflows/source-gate.yml). Для готового PR проверяется FULL на точном SHA, после слияния отдельно проверяется AUTO на итоговой main. Сохраняются PR-only и запрет реальных задач, Complete и production sessions.
 
+[Материалы Stage 2](../../knowledge/research/stage-2-evidence.md) привязаны к 196f99b4583555ee1b0b170115d6c613e77ce705. Статус STALE_EVIDENCE для них ожидаем. См. [историческую инвентаризацию](../../knowledge/research/project-inventory.md).

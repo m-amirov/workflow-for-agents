@@ -1,0 +1,24 @@
+{
+  "shared": [
+    "playbooks/branch-finalization.md",
+    "playbooks/game-production.md",
+    "playbooks/interface-design.md",
+    "playbooks/release.md",
+    "rules/design.md",
+    "scripts/game_content_qa.py",
+    "scripts/game_production.py",
+    "scripts/ludory_compatibility.py",
+    "scripts/task_routing.py",
+    "evals/cases/ludory-compatibility/scenarios.json",
+    "evals/cases/logging-standard/scenarios.json",
+    "evals/cases/task-routing/scenarios.json",
+    "projects/ludory/profile.json",
+    "prompts/codex/game-production.md",
+    "templates/game-production-state.example.json"
+  ],
+  "historical": [
+    "knowledge/research/stage-2-evidence.md",
+    "docs/migrations/gamedev-library-import-manifest.json"
+  ],
+  "evidenceRevision": "74eb02f6e58fcd793e2353593d0569cc45a6d336"
+}

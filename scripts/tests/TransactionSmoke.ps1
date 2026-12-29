@@ -85,6 +85,26 @@ try {
         try { & $install -Scope user -RepositoryRoot $source -HomePath $fixtureHome -Skills task-planning | Out-Null }
         catch { $blocked = $_.Exception.Message.Contains('Pending sync transaction') }
         Assert $blocked 'pending transaction did not block install'
+        # A file occupying either vacated path must block the whole rollback.
+        $entries = (Get-Content -LiteralPath (Join-Path $transaction 'journal.json') -Raw -Encoding UTF8 | ConvertFrom-Json).entries
+        $first = Join-Path $root $entries[0].name
+        $second = Join-Path $root $entries[1].name
+        if ($interruptPoint -eq 'InterruptAfterBackup') {
+            $vacant = $first
+        } else {
+            # Simulate interruption just after backing up the second Skill.
+            $vacant = $second
+            [IO.Directory]::Move($second, (Join-Path (Join-Path $transaction 'backup') $entries[1].name))
+        }
+        Assert (-not (Test-Path -LiteralPath $vacant)) 'expected an empty target path'
+        Set-Content -LiteralPath $vacant -Value 'post-interruption local file' -Encoding UTF8
+        $pending = Get-SkillVersion (Get-FileHashes $root)
+        $blocked = $false
+        try { & $sync -Scope user -HomePath $fixtureHome -Recover | Out-Null }
+        catch { $blocked = $_.Exception.Message.Contains('recovery blocked') }
+        Assert $blocked "$interruptPoint recovery accepted a file instead of a Skill directory"
+        Assert ((Get-SkillVersion (Get-FileHashes $root)) -eq $pending) 'blocked recovery changed a target, backup, journal or manifest'
+        Move-Item -LiteralPath $vacant -Destination (Join-Path $tmp "$interruptPoint.local")
         & $sync -Scope user -HomePath $fixtureHome -Recover | Out-Null
         Assert-Snapshot $before "$interruptPoint recovery"
         Assert (-not (Test-Path -LiteralPath $transaction)) 'recovery did not clear journal'

@@ -26,14 +26,18 @@ custom agents Luna/Sol. Skill install/sync не устанавливают их 
 
 ```powershell
 .\scripts\install.ps1 -Scope user -Skills git-workflow,root-cause-debugging -DryRun
-.\scripts\install.ps1 -Scope user -Skills git-workflow,root-cause-debugging
+# После проверки плана. Родительская папка должна существовать вне HOME.
+$backup = Join-Path 'D:\WFA-backups' ([guid]::NewGuid().ToString('N'))
+.\scripts\install.ps1 -Scope user -Skills git-workflow,root-cause-debugging -BackupPath $backup
 ```
 
 Для Stage 8 весь адаптированный набор выбирается явно:
 
 ```powershell
 .\scripts\install.ps1 -Scope user -Set ceos-migrated -DryRun
-.\scripts\install.ps1 -Scope user -Set ceos-migrated
+# После проверки плана. Родительская папка должна существовать вне HOME.
+$backup = Join-Path 'D:\WFA-backups' ([guid]::NewGuid().ToString('N'))
+.\scripts\install.ps1 -Scope user -Set ceos-migrated -BackupPath $backup
 ```
 
 Набор содержит 15 Skills из CEOS source SHA
@@ -179,7 +183,9 @@ transport остаются `BLOCKED`/`NOT RUN`, если соответству�
 
 ~~~powershell
 .\scripts\install.ps1 -Scope user -Skills design-reference-research,ui-component-reuse,signature-visual-treatment,design-variant-selector,design-system-governance -DryRun
-.\scripts\install.ps1 -Scope user -Skills design-reference-research,ui-component-reuse,signature-visual-treatment,design-variant-selector,design-system-governance
+# После проверки плана. Родительская папка должна существовать вне HOME.
+$backup = Join-Path 'D:\WFA-backups' ([guid]::NewGuid().ToString('N'))
+.\scripts\install.ps1 -Scope user -Skills design-reference-research,ui-component-reuse,signature-visual-treatment,design-variant-selector,design-system-governance -BackupPath $backup
 ~~~
 
-Команды выполнять из корня WFA после обычного preflight и при необходимости backup согласно разделу Stage 11. Пример не даёт разрешения перезаписать unmanaged Skills или применить web UI правила к Ludory. Установка не доказывает успешную активацию Codex.
+Команды выполнять из корня WFA после обычного preflight и с обязательной внешней резервной копией при записи в реальный HOME. Пример не даёт разрешения перезаписать unmanaged Skills или применить web UI правила к Ludory. Установка не доказывает успешную активацию Codex.

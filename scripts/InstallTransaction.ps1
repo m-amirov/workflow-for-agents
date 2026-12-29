@@ -213,6 +213,9 @@ function Invoke-TransactionalInstall {
             }
             $stage = Join-Path $stageRoot $plan.Skill.Name
             Copy-Item -LiteralPath $plan.Skill.Directory -Destination $stage -Recurse
+            foreach ($key in $plan.Skill.PackageFiles.Keys) {
+                Write-SkillPackageFile $plan.Skill $key (Join-Path $stage $key)
+            }
             $stagedMap = Get-FileHashes $stage
             Assert-SameManagedFiles $plan.Hashes $stagedMap $plan.Skill.Name -RejectExtra
             $snapshotEntries += [pscustomobject]@{

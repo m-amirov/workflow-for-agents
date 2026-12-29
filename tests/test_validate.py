@@ -15,6 +15,21 @@ module = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(module)
 
 
+class FrontmatterTests(unittest.TestCase):
+    def test_description_stops_at_next_top_level_key(self):
+        for marker in (">-", "|-", ">", "|"):
+            for description in ("", "word", "x" * 1024):
+                text = (f"---\nname: sample\ndescription: {marker}\n  {description}\n"
+                        "metadata:\n  status: adapted\n  overlaps: other\n---\n")
+                fields, errors = module.parse_frontmatter(text)
+                self.assertFalse(errors)
+                self.assertEqual(fields["description"], description)
+
+    def test_empty_plain_value_cannot_consume_the_next_key(self):
+        fields, _ = module.parse_frontmatter("---\nname: sample\ndescription:\nmetadata:\n  status: ok\n---\n")
+        self.assertEqual("", fields["description"])
+
+
 class RepositoryValidationTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory(prefix="workflow-agents-")
@@ -75,6 +90,11 @@ cross_project_verification: NOT_RUN
 
     def test_repository_is_valid(self) -> None:
         self.assertEqual([], self.failures())
+
+    def test_empty_block_description_with_metadata_fails_validation(self):
+        path = self.root / "skills/development/audit/SKILL.md"
+        path.write_text("---\nname: audit\ndescription: >-\nmetadata:\n  status: adapted\n---\n", encoding="utf-8")
+        self.assertTrue(any("description must contain" in issue for issue in self.failures()))
 
     def test_detects_invalid_name(self) -> None:
         skill = self.root / "skills" / "core" / "task-planning" / "SKILL.md"

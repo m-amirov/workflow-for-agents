@@ -48,7 +48,10 @@ class LudoryCompatibilityGate(unittest.TestCase):
         profile = json.loads(PROFILE.read_text(encoding="utf-8"))
         self.assertEqual(set(profile["protected_local_skills"]), LOCAL)
         self.assertEqual(profile["canonical_repository"], mod.LUDORY_REPO)
-        self.assertEqual(profile["source_sha"], "933c73b195eaf3bfffd12a31ab1cbadb27989eea")
+        policy = POLICY.read_text(encoding="utf-8")
+        for kind, path in (("blob", "AGENTS.md"), ("tree", ".agents/skills")):
+            self.assertIn(f"{mod.LUDORY_REPO}/{kind}/{profile['source_sha']}/{path}", policy)
+        self.assertIn("runtime-browser-when-applicable", profile["release_gates"])
         self.assertIn("owner-required", profile["release_authorization"])
 
     def test_operational_router_uses_actual_imported_locations(self):

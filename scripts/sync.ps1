@@ -81,7 +81,7 @@ foreach ($name in $selected) {
     }
 
     $oldMap = Get-ManifestEntryMap $entry[0]
-    $newMap = Get-FileHashes $skill.Directory
+    $newMap = Get-SkillPackageHashes $skill
     $actualMap = Get-FileHashes $target
 
     Assert-SameManagedFiles $oldMap $actualMap $name

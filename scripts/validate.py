@@ -18,7 +18,7 @@ NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 FRONTMATTER_RE = re.compile(r"\A---\s*\n(?P<meta>.*?)\n---\s*\n", re.DOTALL)
 LINK_RE = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
-FIELD_RE = re.compile(r"^(name|description):\s*(.*?)\s*$", re.MULTILINE)
+FIELD_RE = re.compile(r"^(name|description):[ \t]*([^\r\n]*)", re.MULTILINE)
 KNOWLEDGE_FIELD_RE = re.compile(r"^([a-z][a-z0-9_]*):\s*(.*?)\s*$", re.MULTILINE)
 IMPLEMENTED_RE = re.compile(
     r"^\|\s*[^|]+\|\s*([a-z0-9-]+)\s*\|[^|]*\|\s*implemented\s*\|\s*$",
@@ -57,18 +57,24 @@ def parse_frontmatter(content: str) -> tuple[dict[str, str], list[str]]:
     if not match:
         return {}, ["Missing YAML frontmatter beginning with ---"]
     meta = match.group("meta")
-    fields = list(FIELD_RE.finditer(meta))
     result: dict[str, str] = {}
     errors: list[str] = []
-    for index, field in enumerate(fields):
+    for field in FIELD_RE.finditer(meta):
         key, raw = field.group(1), field.group(2).strip()
         if key in result:
             errors.append(f"Duplicate frontmatter key: {key}")
             continue
         if raw in (">", ">-", "|", "|-"):
-            end = fields[index + 1].start() if index + 1 < len(fields) else len(meta)
-            lines = meta[field.end():end].splitlines()
-            text = " ".join(line.strip() for line in lines if line.startswith((" ", "\t"))).strip()
+            # A sibling such as metadata ends the scalar. Its nested fields
+            # must never supply a missing description or inflate its length.
+            lines = []
+            for line in meta[field.end():].splitlines():
+                if not line.strip():
+                    continue
+                if not line.startswith((" ", "\t")):
+                    break
+                lines.append(line.strip())
+            text = (" " if raw.startswith(">") else "\n").join(lines)
         else:
             text = raw.strip("'\"")
         result[key] = text

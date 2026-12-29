@@ -11,11 +11,13 @@
 
 ## Установка
 
-Из корня клонированного репозитория:
+Начните из корня WFA. Примеры ниже предназначены для новой установки. При `UPDATE_AVAILABLE` перейдите к [обновлению](#upgrade).
 
 ```powershell
 .\scripts\install.ps1 -Scope user -Skills git-workflow,root-cause-debugging -DryRun
-.\scripts\install.ps1 -Scope user -Skills git-workflow,root-cause-debugging
+# После проверки плана. Родительская папка должна существовать вне HOME.
+$backup = Join-Path 'D:\WFA-backups' ([guid]::NewGuid().ToString('N'))
+.\scripts\install.ps1 -Scope user -Skills git-workflow,root-cause-debugging -BackupPath $backup
 ```
 
 Для Stage 8 можно явно выбрать весь source-bound набор из 15 адаптированных
@@ -23,9 +25,9 @@ Skills. Сначала выполняйте dry-run:
 
 ```powershell
 .\scripts\install.ps1 -Scope user -Set ceos-migrated -DryRun
-.\scripts\install.ps1 -Scope user -Set ceos-migrated
-.\scripts\sync.ps1 -Scope user -Set ceos-migrated -DryRun
-.\scripts\sync.ps1 -Scope user -Set ceos-migrated
+# После проверки плана. Родительская папка должна существовать вне HOME.
+$backup = Join-Path 'D:\WFA-backups' ([guid]::NewGuid().ToString('N'))
+.\scripts\install.ps1 -Scope user -Set ceos-migrated -BackupPath $backup
 ```
 
 `-Set ceos-migrated` не устанавливает CEOS CLI, hooks, agents или глобальный
@@ -74,36 +76,49 @@ Python checker `scripts/project_profiles.py check` остаётся деклар
 - named set `ceos-migrated` выбирает ровно 15 Skills, перенесённых из CEOS на source SHA `c8cc13bd3852409be93097ee823e9cd35e512b73`;
 - legacy CEOS manifest проверяется read-only и не удаляет backup, hooks, CLI или старый ownership.
 
-## Stage 11: безопасная установка полного набора в глобальный HOME
+<a id="upgrade"></a>
+## Обновление и добавление навыков в глобальный HOME
 
-В Stage 10 (snapshot 2026-11-16) в \`~/.agents/skills/\` были CURRENT
-\`git-workflow\` и \`root-cause-debugging\`; ещё 27 из 29 целевых Skills
-отсутствовали. Этот snapshot не заменяет повторную проверку прямо перед записью.
+`install.ps1` только добавляет навыки. Если установленные файлы совпадают с манифестом, но изменился источник, появится `UPDATE_AVAILABLE`. Сначала проверьте `sync.ps1 -DryRun` для указанных имён. Локальные правки и конфликты владения требуют отдельного разбора. Сохраните исходные файлы и манифест до обновления.
 
-В **реальном** user HOME установка требует внешний backup-каталог,
-расположенный *за пределами HOME*; обязательный параметр \`-BackupPath\`
-указывает **новую несуществующую** папку в уже существующем родительском каталоге.
-Backup сохраняет копию действующего WFA manifest, все текущие WFA-managed
-каталоги и контрольные суммы. Он не копирует и не меняет посторонние
-\`~/.codex/skills/\`, hooks или \`AGENTS.md\`.
-
-Последовательность действий в **локальном Windows PowerShell** из свежего
-\`workflow-for-agents\` checkout, после подтверждения source SHA и CI:
+Для обновления отдельного навыка укажите его имя в `-Skills`. Ниже показан переход на **весь** каталог. Запускайте блоки по отдельности. `Summary.Ready` отражает отсутствие обнаруженных конфликтов. `Summary.ReadyForInstall` дополнительно требует, чтобы в выбранном наборе не осталось устаревших копий.
 
 ~~~powershell
-git pull --ff-only origin main
+$ErrorActionPreference = 'Stop'
 $preflight = .\scripts\global-preflight.ps1 -All -OutputFormat Json | ConvertFrom-Json
-if (-not $preflight.Summary.Ready) { throw "Global preflight BLOCKED" }
+if (-not $preflight.Summary.Ready) { throw 'Global preflight BLOCKED' }
+$updates = @($preflight.Summary.UpdatesBeforeInstall)
+if ($updates.Count) {
+    .\scripts\sync.ps1 -Scope user -Skills $updates -DryRun
+}
+~~~
+
+После проверки плана обновите только выбранные установленные навыки. Повторите проверку перед добавлением недостающих.
+
+~~~powershell
+if ($updates.Count) {
+    .\scripts\sync.ps1 -Scope user -Skills $updates
+}
+$before = .\scripts\global-preflight.ps1 -All -OutputFormat Json | ConvertFrom-Json
+if (-not $before.Summary.ReadyForInstall) { throw 'Review updates and conflicts first' }
 .\scripts\install.ps1 -Scope user -All -DryRun
-# Отдельный каталог D:\WFA-backups должен уже существовать.
-$backup = 'D:\WFA-backups\stage11-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+~~~
+
+Для записи в реальный HOME параметр `-BackupPath` обязателен. Укажите новую папку вне HOME в уже существующем родительском каталоге. Установщик сохраняет и проверяет манифест и управляемые каталоги в состоянии непосредственно перед добавлением. Эта копия не включает предыдущее состояние до синхронизации.
+
+~~~powershell
+$backup = Join-Path 'D:\WFA-backups' ([guid]::NewGuid().ToString('N'))
 .\scripts\install.ps1 -Scope user -All -BackupPath $backup
 $after = .\scripts\global-preflight.ps1 -All -OutputFormat Json | ConvertFrom-Json
-if (-not $after.Summary.Ready -or
-    @($after.Targets | Where-Object { $_.Status -ne 'CURRENT' }).Count -gt 0) {
+if (-not $after.Summary.ReadyForInstall -or
+    @($after.Targets | Where-Object { $_.Status -ne 'CURRENT' }).Count) {
     throw 'Post-install verification not CURRENT; preserve backup and inspect'
 }
 ~~~
+
+### Переносимость установленной копии
+
+План, установка и синхронизация используют один набор байтов. В нём общие материалы из [списка ресурсов](skill-resources.json) размещаются в `references/wfa/` внутри навыка. Ссылки на соседние навыки указывают имена для поиска в установленном наборе. Исторические источники привязаны к версии WFA. Исходные импортированные файлы сохраняются без изменений. После обновления возможна однократная смена контрольных сумм. Проверяйте список добавлений и изменений перед записью.
 
 Установка выполняется как **add-only recoverable transaction**: staged copies,
 per-file SHA-256, старый manifest, prepare/journal и rollback на обычной
@@ -174,8 +189,7 @@ Test-only инъекции -TestFailurePoint работают **только** �
 и непомеченный каталог блокируются до записи. Использовать исключительно
 в изолированных тестах. -Recover нельзя сочетать с -DryRun и выбором Skills.
 
-Скрипт install.ps1 также блокирует запись при pending sync transaction,
-но не объявляется транзакционным установщиком.
+`install.ps1` и `sync.ps1` используют отдельные журналы. Незавершённая операция блокирует обе команды до восстановления.
 
 ## Stage 10: глобальный read-only preflight
 
@@ -215,8 +229,9 @@ backup-backed migration plan.
 `Current SHA` и `Target SHA` в JSON/text table — SHA-256 `SKILL.md`.
 `CurrentVersion` и `TargetVersion` — детерминированные SHA-256 fingerprints;
 для managed-копии `CurrentVersion` покрывает manifest-listed files, для
-unmanaged-кандидата только `SKILL.md`, а source `TargetVersion` покрывает
-source tree. Область указана как `FingerprintScope`. Неподтверждённый owner остаётся
+unmanaged-кандидата только `SKILL.md`. `TargetVersion` покрывает подготовленный пакет
+вместе с общими материалами. В строках целей границы проверки указаны в
+`CurrentFingerprintScope` и `TargetFingerprintScope`. Неподтверждённый owner остаётся
 `OWNERSHIP_UNVERIFIED`, даже если эти SHA совпадают.
 
 ## Валидация
@@ -225,16 +240,38 @@ source tree. Область указана как `FingerprintScope`. Непод
 python scripts/validate.py
 python -m unittest discover -s tests -v
 .\scripts\tests\Smoke.ps1
+.\scripts\tests\TransactionSmoke.ps1
 .\scripts\tests\GlobalPreflightSmoke.ps1
 .\scripts\tests\InstallTransactionSmoke.ps1
 ```
 
-Проверяются имена, frontmatter, каталог, локальные ссылки и структура eval-кейсов. Тесты установки/sync используют временные проектные каталоги и проверяют конфликтные ситуации. `foundation.yml` запускает Python на Ubuntu и smoke-тесты на Windows PowerShell 7 и 5.1.
+Проверяются имена, frontmatter, каталог, локальные ссылки и структура eval-кейсов. Тесты установки/sync используют временные проектные каталоги и проверяют конфликтные ситуации. `foundation.yml` запускает Python на Ubuntu и Windows, а также smoke-тесты на Windows PowerShell 7 и 5.1.
 
 Smoke запускается в disposable HOME и проверяет user/project scope, 15-entry
 set, manifest SHA-256, idempotency, локальные изменения, безопасный sync и
 collision со старым CEOS-managed Skill. Реальные пользовательские настройки
 автоматическими тестами не изменяются.
+
+### Проверка актуальности профилей
+
+Отдельная команда `.\scripts\tests\ProfileFreshness.ps1` сверяет четыре `source_sha`
+с удалёнными ветками `main` через `git ls-remote`. Требуется доступ к репозиториям.
+При `PROFILE_STALE` пересмотрите инструкции, локальные навыки и требования проекта
+до смены версии. `REMOTE_MATCH` подтверждает только совпадение удалённого SHA.
+Перед установкой по-прежнему проверяйте целевой каталог через `profile-preflight.ps1`.
+
+### Повторная проверка импорта GameDev
+
+Для внешнего источника используйте отдельную чистую копию на версии из
+[`SOURCE_SHA`](import_gamedev_library.py). В Windows при создании этой копии
+выключите преобразование строк для команды checkout с помощью
+`git -c core.autocrlf=false checkout --detach <SHA>`. В самом WFA за точные
+байты импорта отвечает [`.gitattributes`](../.gitattributes).
+
+Запустите `python scripts/import_gamedev_library.py --root . --source <каталог> --check`.
+Отсутствующий файл или расхождение с локальным маршрутом требует разбора.
+Режим `--apply` добавляет недостающие файлы и обновляет каталог и примеры.
+Инструкции `task-planning` и `production-art` остаются под управлением WFA.
 
 ## Ограничения интеграции
 

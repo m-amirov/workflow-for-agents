@@ -78,6 +78,12 @@ function Get-AvailableSkills {
     param([string]$RepoRoot)
     $found = @{}
     $skillRoot = Join-Path $RepoRoot 'skills'
+    $resources = $null
+    $inventory = Join-Path $RepoRoot 'scripts/skill-resources.json'
+    if (Test-Path -LiteralPath $inventory -PathType Leaf) {
+        Assert-NotLinked $inventory
+        $resources = Get-Content -LiteralPath $inventory -Raw -Encoding UTF8 | ConvertFrom-Json
+    }
     foreach ($file in @(Get-ChildItem -LiteralPath $skillRoot -Filter SKILL.md -Recurse -File)) {
         $folder = $file.Directory.FullName
         $name = Split-Path -Leaf $folder
@@ -86,10 +92,15 @@ function Get-AvailableSkills {
             Name = $name
             Directory = $folder
             SourceRelative = (Get-RelativeFilePath $folder $RepoRoot)
+            RepoRoot = $RepoRoot
+            Resources = $resources
+            PackageFiles = @{}
         }
     }
     return $found
 }
+
+. (Join-Path $PSScriptRoot 'SkillPackage.ps1')
 
 function Get-SelectedNames {
     param([hashtable]$Available, [string[]]$Names, [switch]$All, [string]$Set = '')

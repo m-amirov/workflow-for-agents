@@ -40,7 +40,9 @@ changes unless they have a genuinely risky dependency.
    acceptance checks. Actual testing, reviewer availability and release
    gates remain separate from the routing recommendation.
 
-For explicitly declared metadata, use the optional **read-only** classifier:
+For explicitly declared metadata, use the optional **read-only**
+[classifier](../../../scripts/task_routing.py). Run the example from the WFA
+checkout or use the linked file inside the installed Skill.
 
 ~~~powershell
 python scripts/task_routing.py --type BUGFIX --size SMALL --risk HIGH --signal authorization --docs-impact LOCAL
