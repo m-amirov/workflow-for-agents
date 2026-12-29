@@ -26,7 +26,8 @@ class InstalledLinks(unittest.TestCase):
 
     def test_selective_and_full_packages(self):
         with tempfile.TemporaryDirectory(prefix="wfa-links-") as tmp:
-            dest = Path(tmp) / ".agents/skills"
+            # Windows TEMP can use an 8.3 alias. Compare resolved links to the same long path.
+            dest = Path(tmp).resolve() / ".agents/skills"
             self.run_script(tmp, "install.ps1", "-Skills", "git-workflow")
             playbook = dest / "git-workflow/references/wfa/playbooks/branch-finalization.md"
             self.assertTrue(playbook.is_file(), "standalone install lost the branch playbook")
