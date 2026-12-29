@@ -189,3 +189,6 @@ $backup = Join-Path 'D:\WFA-backups' ([guid]::NewGuid().ToString('N'))
 ~~~
 
 Команды выполнять из корня WFA после обычного preflight и с обязательной внешней резервной копией при записи в реальный HOME. Пример не даёт разрешения перезаписать unmanaged Skills или применить web UI правила к Ludory. Установка не доказывает успешную активацию Codex.
+
+## Design Base (проектный дизайн, без общего стиля)
+[Design Base integration](design-base.md): локальная read-only связь и проектный Skill design-identity. Визуальный проектный bootstrap активирует этот Skill, а существующие утверждённые токены не переписываются.

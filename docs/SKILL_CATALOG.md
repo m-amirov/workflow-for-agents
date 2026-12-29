@@ -13,6 +13,7 @@
 | Development | git-workflow | Main-first: работа в main, merge проверенного результата и очистка своих временных веток | implemented |
 | Testing | release-verification | Проверить сборку и release gates | implemented |
 | Design | visual-audit | Независимая оценка UI и визуальной целостности | implemented |
+| Design | design-identity | Разные независимые продукты, семь визуальных осей и локальная Design Base | implemented |
 | Design | design-reference-research | Проверенные UI-референсы, доноры структуры и оформления | implemented |
 | Design | ui-component-reuse | Повторное использование UI-компонентов с проверкой лицензии и зависимостей | implemented |
 | Design | signature-visual-treatment | Один осмысленный эффект со статическим fallback и reduced motion | implemented |

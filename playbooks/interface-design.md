@@ -17,3 +17,5 @@ Stop on missing authorization, unverified reference, license incompatibility, pr
 **Game/Ludory boundary:** do not apply web-oriented `?select`, browser tokens, external components or generic animation patterns to native runtime UI without explicit project authorization and project-local `ludory-*` rules. No updates to game assets, persistence, frozen games or platform gates from this playbook.
 
 Reference reading: [«Дизайн сайта без нейрослопа»](https://vibecoding.ru/build/dizain-saita-bez-neiroslopa). External examples are guidance, not verified as applicable to every WFA project.
+
+**UI-0.1 для нового независимого продукта или существенного редизайна:** применять [design-identity](../skills/design/design-identity/SKILL.md). Сравнение семи осей с локальной Design Base при доступности; проверить композицию, типографику и характер, не только палитру. Утверждённый локальный DESIGN.md имеет приоритет. Если база недоступна, фиксировать NOT_RUN, не выдумывать проверку.

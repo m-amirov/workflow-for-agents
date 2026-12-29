@@ -1,0 +1,14 @@
+{
+  "id": "project-name",
+  "status": "PROPOSED",
+  "axes": {
+    "structure": "replace-with-structure",
+    "typography": "replace-with-typography",
+    "palette": "replace-with-palette",
+    "density": "replace-with-density",
+    "geometry": "replace-with-geometry",
+    "imagery": "replace-with-imagery",
+    "motion": "replace-with-motion"
+  },
+  "rationale": "Task-specific evidence; approved exceptions."
+}

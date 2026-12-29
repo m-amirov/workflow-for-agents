@@ -9,3 +9,5 @@
 7. Зафиксировать версию источника, способ синхронизации и результат проверки.
 
 Для полного цикла создания **новой игры** после bootstrap используйте [Game Production Pipeline](game-production.md). Установщик Skills реализован; фактическую доступность навыков и выполнение задач в Codex необходимо проверять отдельно. Универсальный playbook не изменяет проектные AGENTS.md и не выдаёт разрешение на релиз.
+
+Для нового проекта с визуальной частью (web, desktop, mobile, game UX, графика) включать в минимальный набор проектного bootstrap Skill [design-identity](../skills/design/design-identity/SKILL.md). Установить через существующий manifest-aware project installer: `-Scope project -Skills design-identity`; применять до первых визуальных решений и затем вместе с профильными Skills. Не устанавливать глобально и не добавлять к backend-only проектам. Для работы с прошлой частной библиотекой требуется настроенная локальная связь; не копировать её в проект. Подробнее: [Design Base integration](../integrations/codex/design-base.md).
