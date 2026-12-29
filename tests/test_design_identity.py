@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -13,7 +14,12 @@ SCRIPT = ROOT / "skills/design/design-identity/scripts/design_base.py"
 def module():
     spec = importlib.util.spec_from_file_location("design_base_bridge", SCRIPT)
     m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
+    old = sys.dont_write_bytecode
+    try:
+        sys.dont_write_bytecode = True
+        spec.loader.exec_module(m)
+    finally:
+        sys.dont_write_bytecode = old
     return m
 
 class DesignBaseTests(unittest.TestCase):
